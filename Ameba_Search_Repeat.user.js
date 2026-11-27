@@ -1,37 +1,39 @@
 // ==UserScript==
 // @name        Ameba Search Repeat
 // @namespace        http://tampermonkey.net/
-// @version        2.8
+// @version        2.9
 // @description        ブログ内検索の再検索を実行可能にする
 // @author        Ameba Blog User
 // @match        https://search.ameba.jp/search/entry/*.html?aid=*
 // @icon        https://www.google.com/s2/favicons?sz=64&domain=ameblo.jp
-// @run-at        document-start
 // @grant        none
 // @updateURL        https://github.com/personwritep/Ameba_Search_Repeat/raw/main/Ameba_Search_Repeat.user.js
 // @downloadURL        https://github.com/personwritep/Ameba_Search_Repeat/raw/main/Ameba_Search_Repeat.user.js
 // ==/UserScript==
 
 
+let listen=Symbol();
 let edit_mode=0; // リストを常に再編集で開くモード
+
 
 in_view(); // ページにCSSを適用
 
 
-window.addEventListener('load', function(){
-
-    let target=document.body; // 監視 target
+let target=document.body; // 監視 target
+if(!target[listen]){
+    target[listen]=true;
     let monitor=new MutationObserver(check_page);
     monitor.observe(target, {childList: true}); // 検索待受け開始
 
-    check_page();
+    check_page(); }
 
-    function check_page(){
-        if(location.search.startsWith('?aid=')){
-            search_next(); }
-        else{
-            if(document.head.querySelector('.sih')){
-                document.head.querySelector('.sih').remove(); }}}});
+
+function check_page(){
+    if(location.search.startsWith('?aid=')){
+        search_next(); }
+    else{
+        if(document.head.querySelector('.sih')){
+            document.head.querySelector('.sih').remove(); }}}
 
 
 
@@ -70,7 +72,7 @@ function search_next(){ // 検索結果ページごとにURLは更新される
         let this_url=location.href;
         let index_page=this_url.indexOf('&p=');
         if(index_page==-1){ // 検索直後の先頭ページ
-            let inp=document.querySelector('.PcSuggestForm_Input');
+            let inp=document.querySelector('.whCgtW_input');
             if(inp){
                 let len=inp.value.length;
                 inp.focus();
@@ -86,9 +88,9 @@ function search_next(){ // 検索結果ページごとにURLは更新される
         let entryhref=[];
         let history=[];
 
-        entrylist=document.querySelectorAll('.PcEntryListItem');
+        entrylist=document.querySelectorAll('.jJf5Iq_root');
         for(let k=0; k<entrylist.length; k++){
-            entrylink[k]=entrylist[k].querySelector('.PcEntryListItem >a');
+            entrylink[k]=entrylist[k].querySelector('.jJf5Iq_root >a');
             entryhref[k]=entrylink[k].getAttribute('href').slice(-16, -5);
             mark(k);
             list_listen(k);
@@ -103,7 +105,7 @@ function search_next(){ // 検索結果ページごとにURLは更新される
 
             history[k]=entrylink[k].querySelector('.history');
             let list_size=entrylink[k].getBoundingClientRect().height;
-            let img_size=entrylist[k].querySelector('.UserThumbnail').getBoundingClientRect().height;
+            let img_size=entrylist[k].querySelector('.jJf5Iq_root .Bl7Qca_root').getBoundingClientRect().height;
             let top=(list_size + img_size)/2 - 6;
             history[k].style.top=top + 'px'; // サムネイルとリストの上下間にマークを配置
 
@@ -118,7 +120,7 @@ function search_next(){ // 検索結果ページごとにURLは更新される
 
 
         function list_listen(k){
-            entrylink[k].addEventListener('click', function(event){
+            entrylink[k].onclick=(event)=>{
                 event.preventDefault();
                 event.stopImmediatePropagation();
                 all_click();
@@ -128,10 +130,10 @@ function search_next(){ // 検索結果ページごとにURLは更新される
                 if(edit_mode==1){ // 別タブに再編集画面を開く
                     let pass=
                         'https://blog.ameba.jp/ucs/entry/srventryupdateinput.do?id='+entryhref[k];
-                    window.open(pass, "_blank"); }}, false);
+                    window.open(pass, "_blank"); }}
 
-            entrylink[k].addEventListener('contextmenu', function(){
-                all_click(); }, false);
+            entrylink[k].oncontextmenu=()=>{
+                all_click(); }
 
             function all_click(){
                 let index=entry_id_DB.indexOf(entryhref[k]);
@@ -147,7 +149,7 @@ function search_next(){ // 検索結果ページごとにURLは更新される
 
 
         function hmark_listen(k){
-            history[k].addEventListener('click', function(event){
+            history[k].onclick=(event)=>{
                 event.preventDefault();
                 event.stopImmediatePropagation();
                 let index=entry_id_DB.indexOf(entryhref[k]);
@@ -166,7 +168,7 @@ function search_next(){ // 検索結果ページごとにURLは更新される
                         history[k].style.background='#009688'; }} // グリーン
                 let write_json=JSON.stringify(blogDB);
                 localStorage.setItem('ASR_DB_back', write_json); // ストレージ保存
-                reg_set(); }, false); }
+                reg_set(); }}
 
     } //  list_set()
 
@@ -175,7 +177,7 @@ function search_next(){ // 検索結果ページごとにURLは更新される
     reset_sw();
 
     function reset_sw(){
-        let box=document.querySelector('.PcResultPagination');
+        let box=document.querySelector('.YtZu3q_root');
         if(box){
             let sw_=
                 '<p id="history_reset">Reset</p>'+
@@ -203,7 +205,7 @@ function search_next(){ // 検索結果ページごとにURLは更新される
     edit_sw();
 
     function edit_sw(){
-        let box=document.querySelector('.PcResultPagination');
+        let box=document.querySelector('.YtZu3q_root');
         if(box){
             let sw_=
                 '<p id="edit"></p>'+
@@ -247,7 +249,7 @@ function search_next(){ // 検索結果ページごとにURLは更新される
         let more_l;
         let more_r;
 
-        let more_link=document.querySelectorAll('.PcResultPagination_MoreLink');
+        let more_link=document.querySelectorAll('.YtZu3q_more-link');
         if(more_link.length!=0){
             if(more_link[0].querySelector('.s-triangle-left')){
                 more_l=more_link[0]; }
@@ -258,11 +260,11 @@ function search_next(){ // 検索結果ページごとにURLは更新される
                     more_l=more_link[0];
                     more_r=more_link[1]; }}}
 
-        let hit_str=document.querySelector('.PcEntryList .PcHitCountRange');
+        let hit_str=document.querySelector('.wDozia_root .DLoEEq_root');
         if(hit_str){
             let q_str=window.location.search.split('&')[0];
             if(more_l){
-                let more_lavel=more_l.querySelector('.PcResultPagination_MoveLabel');
+                let more_lavel=more_l.querySelector('.YtZu3q_move-label');
                 more_lavel.textContent='TOP';
                 more_l.style.display='block';
                 let jump_url=window.location.href.split('?')[0] + q_str + '&p=1';
@@ -270,7 +272,7 @@ function search_next(){ // 検索結果ページごとにURLは更新される
                     event.preventDefault();
                     location.href=jump_url; }}
             if(more_r){
-                let more_lavel=more_r.querySelector('.PcResultPagination_MoveLabel');
+                let more_lavel=more_r.querySelector('.YtZu3q_move-label');
                 more_lavel.textContent='END';
                 more_r.style.display='block';
                 let hit=hit_str.textContent.replace(/,/g, '').match(/\d+/);
@@ -288,7 +290,7 @@ function search_next(){ // 検索結果ページごとにURLは更新される
     back_sw();
 
     function back_sw(){
-        let box=document.querySelector('.PcNavigationSearch');
+        let box=document.querySelector('.MaHGBW_root');
         if(box){
             let help=
                 '<p id="asr_help">？</p>';
@@ -320,20 +322,22 @@ function search_next(){ // 検索結果ページごとにURLは更新される
         let search_box_react=document.querySelector('#react-autowhatever-1');
         if(search_box_react){
             search_box_react.remove(); }
-        let search_button=document.querySelector('.PcSearchForm_Button');
+        let search_button=document.querySelector('.snUISa_button');
 
-        search_button.addEventListener('click', function(e){
-            let input_box=document.querySelector('.PcSuggestForm_Input').value
-            if(input_box!=''){
-                location.href='https://search.ameba.jp/search/entry/' + input_box + user_id; }
-            e.preventDefault();
-            e.stopPropagation(); }, false); }
+        if(!search_button[listen]){
+            search_button[listen]=true;
+            search_button.addEventListener('click', function(e){
+                let input_box=document.querySelector('.whCgtW_input').value
+                if(input_box!=''){
+                    location.href='https://search.ameba.jp/search/entry/' + input_box + user_id; }
+                e.preventDefault();
+                e.stopPropagation(); }, false); }}
 
 
     function get_userid(n){
         let this_url=location.href;
         let index_after=this_url.indexOf('.html?aid=');
-        let caption=document.querySelector('.PcEntryList_Caption');
+        let caption=document.querySelector('.wDozia_caption');
 
         if(index_after==-1){ // ブログ内検索から出た時 何もしない
             if(caption){
@@ -365,10 +369,10 @@ function search_next(){ // 検索結果ページごとにURLは更新される
 function in_view(){
     let style=
         '<style class="sty0">'+
-        '.PcNavigationSearch { position: relative; }'+
-        '.AmebaLogo { width: 100px; }'+
-        '.PcNavigationSearch_Logo > img { width: 36px; }'+
-        '.PcSearchForm_Button { width: 80px; }'+
+        '.MaHGBW_root { position: relative; }'+
+        '.wX-cva_root { width: 100px; }'+
+        '.MaHGBW_logo > img { width: 36px; }'+
+        '.snUISa_button { width: 80px; }'+
         '#asr_help { position: absolute; top: 12px; left: -35px; '+
         'font: bold 16px/21px Meiryo; height: 17px; padding: 1px 2px 2px 3px; '+
         'color: #fff; border-radius: 30px; background: #666; cursor: pointer; }'+
@@ -379,11 +383,11 @@ function in_view(){
         'font-size: 14px; padding: 4px 10px 0; border: 1px solid #ccc; background: #fff; '+
         'box-shadow: 4px 4px 6px rgba(0, 0, 0, 0.5); display: none; }'+
         '#back_blog:hover + #sw_tooltip { display: block; }'+
-        '.PcEntryList_Caption { padding: 5px 10px 2px !important; '+
-        'margin: 0 10px 6px 0 !important; }'+
-        '.PcResultPagination { position: relative; padding: 0 0 4px 140px !important; }'+
-        '.PcResultPagination_MoreLink { font-weight: bold; display: none }'+
-        '.PcEntryListItem_Link { position: relative; height: 75px; }'+
+        '.wDozia_caption { padding: 5px 10px 2px !important; '+
+        'margin: 0 10px 6px 0 !important; line-height: 19.4px; }'+
+        '.YtZu3q_root { position: relative; padding: 0 0 4px 140px !important; }'+
+        '.YtZu3q_more-link { font-weight: bold; display: none }'+
+        '.jJf5Iq_link { position: relative; height: 75px; }'+
         '#history_reset { position: absolute; left: 0; padding: 2px 6px 0; cursor: pointer; '+
         'color: #fff; border: 1px solid #fff; border-radius: 4px; background: #009688; }'+
         '#edit { position: absolute; left: 70px; padding: 2px 6px 0; cursor: pointer; '+
@@ -393,7 +397,7 @@ function in_view(){
         'background: #fff; box-shadow: 4px 4px 6px rgba(0, 0, 0, 0.5); display: none; }'+
         '#history_reset:hover + #sw_tooltip2 { display: block; }'+
         '#edit:hover + #sw_tooltip3 { display: block; }'+
-        '.PcEntryListItem_Link::before { display: none; }'+
+        '.jJf5Iq_link::before { display: none; }'+
         '.history { position: absolute; left: 10px; border: thin solid #ccc; '+
         'width: 14px; height: 14px; background: #fff; border-radius: 4px; }'+
         '</style>';
